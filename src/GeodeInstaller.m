@@ -139,6 +139,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 		}
 	}];
 	[dataTask resume];
+	[session finishTasksAndInvalidate];
 }
 - (void)downloadResource:(RootViewController *)root ignoreRoot:(BOOL)ignoreRoot {
 	if (!ignoreRoot) {
@@ -276,7 +277,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 								BOOL greaterThanVer = [CompareSemVer isVersion:tagName greaterThanVersion:[Utils getGeodeVersion]];
 								AppLog(@"Latest Geode version is %@ (Currently on %@)", tagName, [Utils getGeodeVersion]);
 								if (greaterThanVer) {
-									if ([Utils getGeodeVersion] == nil || [[Utils getGeodeVersion] isEqualToString:@"Geode not installed"]) {
+									if ([Utils getGeodeVersion] == nil || [[Utils getGeodeVersion] isEqualToString:@"Geode is not installed"]) {
 										AppLog(@"Updated launcher ver!");
 										[Utils updateGeodeVersion:tagName];
 									}
@@ -323,7 +324,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 							BOOL greaterThanVer = [CompareSemVer isVersion:tagName greaterThanVersion:[Utils getGeodeVersion]];
 							AppLog(@"Latest Geode version is %@ (Currently on %@)", tagName, [Utils getGeodeVersion]);
 							if (greaterThanVer) {
-								if ([Utils getGeodeVersion] == nil || [[Utils getGeodeVersion] isEqualToString:@"Geode not installed"]) {
+								if ([Utils getGeodeVersion] == nil || [[Utils getGeodeVersion] isEqualToString:@"Geode is not installed"]) {
 									AppLog(@"Updated launcher ver!");
 									[Utils updateGeodeVersion:tagName];
 								}
@@ -448,7 +449,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 // updating
 - (void)URLSession:(NSURLSession*)session downloadTask:(NSURLSessionDownloadTask*)task didFinishDownloadingToURL:(NSURL*)url {
 	NSFileManager* fm = [NSFileManager defaultManager];
-	if ([[downloadTask taskDescription] isEqualToString:@"resources"]) {
+	if ([[task taskDescription] isEqualToString:@"resources"]) {
 		NSURL* resourcesPath = [[LCPath dataPath] URLByAppendingPathComponent:@"game/geode/resources"];
 		NSURL* geodeLoaderTmpPath = [[fm temporaryDirectory] URLByAppendingPathComponent:@"geode.loader"];
 		NSURL* geodeLoaderPath = [resourcesPath URLByAppendingPathComponent:@"geode.loader"];
@@ -475,7 +476,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 					[Utils showError:_root title:[NSString stringWithFormat:@"Decompressing ZIP failed.\nStatus Code: %d\nView app logs for more information.", decompError] error:nil];
 					[_root updateState];
 				});
-				return AppLog(@"Error trying to decompress ZIP: (Code %@)", decompError);
+				return AppLog(@"Error trying to decompress ZIP: (Code %d)", decompError);
 			}
 			NSError* error;
 			if ([fm fileExistsAtPath:geodeLoaderPath.path isDirectory:nil]) {
@@ -547,7 +548,7 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 					[Utils showError:_root title:[NSString stringWithFormat:@"Decompressing ZIP failed.\nStatus Code: %d\nView app logs for more information.", decompError] error:nil];
 					[_root updateState];
 				});
-				return AppLog(@"Error trying to decompress ZIP: (Code %@)", decompError);
+				return AppLog(@"Error trying to decompress ZIP: (Code %d)", decompError);
 			}
 			NSError* error;
 			NSURL* dylibPath = [[fm temporaryDirectory] URLByAppendingPathComponent:@"Geode.ios.dylib"];
@@ -583,6 +584,8 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 				 didWriteData:(int64_t)bytesWritten
 			totalBytesWritten:(int64_t)totalBytesWritten
 	totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
+	if (totalBytesExpectedToWrite <= 0)
+		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		CGFloat progress = (CGFloat)totalBytesWritten / (CGFloat)totalBytesExpectedToWrite * 100.0;
 		if (![_root progressVisible])
@@ -597,10 +600,17 @@ typedef void (^DecompressCompletion)(NSError* _Nullable error);
 
 // error
 - (void)URLSession:(NSURLSession*)session task:(NSURLSessionTask*)task didCompleteWithError:(NSError*)error {
+	[session finishTasksAndInvalidate];
+	if (!error)
+		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
-		if (error) {
+		BOOL cancelled = [error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled;
+		if (!cancelled) {
 			[Utils showError:_root title:@"launcher.error.download-fail-restart".loc error:error];
 		}
+		[UIApplication sharedApplication].idleTimerDisabled = NO;
+		[_root progressVisibility:YES];
+		[_root updateState];
 	});
 }
 

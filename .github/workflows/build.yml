@@ -11,6 +11,7 @@ jobs:
   build:
     name: Build
     runs-on: macos-26-intel
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -29,8 +30,13 @@ jobs:
 
       - name: Install tools
         run: |
-          brew install make ldid xz
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install make
           echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/ldid" https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64
+          chmod +x "$RUNNER_TEMP/bin/ldid"
+          echo "$RUNNER_TEMP/bin" >> $GITHUB_PATH
 
       - name: Install Theos
         run: |

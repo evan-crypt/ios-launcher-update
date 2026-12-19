@@ -3,6 +3,7 @@
 #import "GeodeInstaller.h"
 #import "IconView.h"
 #import "LogsView.h"
+#import "ModsVC.h"
 #import "SettingsVC.h"
 #import "VerifyInstall.h"
 #import "components/FileBrowserVC.h"
@@ -386,10 +387,20 @@ extern NSString *g_commitHash;
 			colView.layer.cornerRadius = colView.frame.size.width / 2;
 			cell.accessoryView = colView;
 		}],
+		[Setting simpleCreate:@"general.accent-presets".loc type:SettingTypeCustom action:nil custom:^(UITableViewCell *cell) {
+			cell.selectionStyle = UITableViewCellSelectionStyleNone;
+			cell.accessoryView = [self presetsView];
+		}],
 		[Setting simpleCreate:@"general.reset-accent-color".loc type:SettingTypeButton action:^{
 			[[Utils getPrefs] removeObjectForKey:@"accentColor"];
+			[self.root refreshTheme];
 			[self.root updateState];
 			[self.tableView reloadData];
+		} custom:nil],
+		[Setting simpleCreate:@"mods.title".loc type:SettingTypeButtonWithIcon action:^{
+			ModsVC* vc = [[ModsVC alloc] init];
+			vc.root = _root;
+			[[self navigationController] pushViewController:vc animated:YES];
 		} custom:nil],
 		[Setting simpleCreate:@"general.theme".loc type:SettingTypeCustomVal1 action:nil custom:^(UITableViewCell *cell) {
 			cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -422,7 +433,7 @@ extern NSString *g_commitHash;
 		[Setting create:@"general.enable-updates".loc type:SettingTypeToggle disabled:nil visible:nil prefsKey:@"UPDATE_AUTOMATICALLY" switchTag:0 action:nil custom:nil],
 		[Setting simpleCreate:@"general.check-updates".loc type:SettingTypeButton action:^{
 			if ([VerifyInstall verifyGeodeInstalled]) {
-				[[GeodeInstaller alloc] checkUpdates:_root download:YES];
+				[[[GeodeInstaller alloc] init] checkUpdates:_root download:YES];
 				[self dismissViewControllerAnimated:YES completion:nil];
 			} else {
 				[Utils showError:_root title:@"general.check-updates.error".loc error:nil];
@@ -431,77 +442,8 @@ extern NSString *g_commitHash;
 	];
 	NSArray<Setting*>* gameplay = @[
 		[Setting simpleCreate:@"gameplay.safe-mode".loc type:SettingTypeButton action:^{
-			if (![Utils isSandboxed]) {
-				[Utils tweakLaunch_withSafeMode:true];
-				return;
-			}
-			if (!_root.launchButton.enabled) {
-				[Utils showError:self title:@"The game is already launching! Please wait." error:nil];
-				return;
-			}
-			if ([[Utils getPrefs] boolForKey:@"MANUAL_REOPEN"] && ![[Utils getPrefs] boolForKey:@"JITLESS"] && ![[Utils getPrefs] boolForKey:@"FORCE_CERT_JIT"]) {
-				[[Utils getPrefs] setValue:[Utils gdBundleName] forKey:@"selected"];
-				[[Utils getPrefs] setValue:@"GeometryDash" forKey:@"selectedContainer"];
-				[[Utils getPrefs] setBool:YES forKey:@"safemode"];
-				[fm createFileAtPath:[[LCPath docPath] URLByAppendingPathComponent:@"jitflag"].path contents:[[NSData alloc] init] attributes:@{}];
-				if (NSClassFromString(@"LCSharedUtils")) {
-					[Utils showNotice:self title:@"launcher.relaunch-notice.lc".loc];
-				} else {
-					[Utils showNotice:self title:@"launcher.relaunch-notice".loc];
-				}
-			} else {
-				if ((![[Utils getPrefs] boolForKey:@"DONT_PATCH_SAFEMODE"] && ([[Utils getPrefs] boolForKey:@"JITLESS"] || [[Utils getPrefs] boolForKey:@"FORCE_CERT_JIT"])) && ![[Utils getPrefs] boolForKey:@"ENTERPRISE_MODE"]) {
-					[_root.launchButton setEnabled:NO];
-					[_root signAppWithSafeMode:^(BOOL success, NSString* error) {
-						dispatch_async(dispatch_get_main_queue(), ^{
-							if (!success) {
-								[Utils showError:self title:error error:nil];
-								[_root.launchButton setEnabled:YES];
-								return;
-							}
-							if (NSClassFromString(@"LCSharedUtils")) {
-								[[Utils getPrefs] setValue:[Utils gdBundleName] forKey:@"selected"];
-								[[Utils getPrefs] setValue:@"GeometryDash" forKey:@"selectedContainer"];
-								[[Utils getPrefs] setBool:YES forKey:@"safemode"];
-								AppLog(@"Launching in Safe Mode");
-								if (![LCUtils launchToGuestApp]) {
-									[Utils showErrorGlobal:[NSString stringWithFormat:@"launcher.error.gd".loc, @"launcher.error.app-uri".loc] error:nil];
-								}
-							} else {
-								NSString* openURL =
-									[NSString stringWithFormat:@"%@://safe-mode", NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0]];
-								NSURL* url = [NSURL URLWithString:openURL];
-								if ([[UIApplication sharedApplication] canOpenURL:url]) {
-									[[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-									[self dismissViewControllerAnimated:YES completion:nil];
-								}
-							}
-						});
-					}];
-				} else if ([[Utils getPrefs] boolForKey:@"ENTERPRISE_MODE"]) {
-					[self dismissViewControllerAnimated:YES completion:nil];
-					[_root.launchButton setEnabled:NO];
-					[_root launchHelper2:YES patchCheck:NO];
-				} else {
-					if (NSClassFromString(@"LCSharedUtils")) {
-						[[Utils getPrefs] setValue:[Utils gdBundleName] forKey:@"selected"];
-						[[Utils getPrefs] setValue:@"GeometryDash" forKey:@"selectedContainer"];
-						[[Utils getPrefs] setBool:YES forKey:@"safemode"];
-						AppLog(@"Launching in Safe Mode");
-						if (![LCUtils launchToGuestApp]) {
-							[Utils showErrorGlobal:[NSString stringWithFormat:@"launcher.error.gd".loc, @"launcher.error.app-uri".loc] error:nil];
-						}
-					} else {
-						NSString* openURL = [NSString stringWithFormat:@"%@://safe-mode", NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0]];
-						NSURL* url = [NSURL URLWithString:openURL];
-						if ([[UIApplication sharedApplication] canOpenURL:url]) {
-							[_root.launchButton setEnabled:NO];
-							[[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-							[self dismissViewControllerAnimated:YES completion:nil];
-						}
-					}
-				}
-			}
+			RootViewController* root = _root;
+			[self dismissViewControllerAnimated:YES completion:^{ [root launchSafe]; }];
 		} custom:nil],
 		[Setting create:@"gameplay.auto-launch".loc type:SettingTypeToggle disabled:^BOOL() {
             return [[Utils getPrefs] integerForKey:@"ENTERPRISE_MODE"];
@@ -977,7 +919,7 @@ extern NSString *g_commitHash;
 					[Utils showError:self title:@"Couldn't remove Geode.ios.dylib" error:err];
 					return;
 				}
-				[[GeodeInstaller alloc] checkUpdates:_root download:YES];
+				[[[GeodeInstaller alloc] init] checkUpdates:_root download:YES];
 				[self dismissViewControllerAnimated:YES completion:nil];
 			} else {
 				[Utils showError:_root title:@"general.check-updates.error".loc error:nil];
@@ -988,7 +930,7 @@ extern NSString *g_commitHash;
 			return ![Utils isSandboxed] || ![Utils isDevCert];
 		} visible:nil prefsKey:nil switchTag:0 action:^{
 			if ([VerifyInstall verifyGeodeInstalled]) {
-				[[GeodeInstaller alloc] downloadResource:_root ignoreRoot:NO];
+				[[[GeodeInstaller alloc] init] downloadResource:_root ignoreRoot:NO];
 				[self dismissViewControllerAnimated:YES completion:nil];
 			} else {
 				[Utils showError:_root title:@"general.check-updates.error".loc error:nil];
@@ -1686,6 +1628,52 @@ extern NSString *g_commitHash;
 	}
 }
 
+#pragma mark - Accent presets
+
+- (NSArray<UIColor*>*)presetColors {
+	return @[
+		[UIColor colorWithRed:0.70 green:0.77 blue:1.00 alpha:1.0],
+		[UIColor systemBlueColor],
+		[UIColor systemPurpleColor],
+		[UIColor systemPinkColor],
+		[UIColor systemOrangeColor],
+		[UIColor systemGreenColor],
+		[UIColor systemTealColor],
+	];
+}
+
+- (UIView*)presetsView {
+	NSArray<UIColor*>* colors = [self presetColors];
+	CGFloat d = 26, gap = 8;
+	UIView* row = [[UIView alloc] initWithFrame:CGRectMake(0, 0, colors.count * d + (colors.count - 1) * gap, d)];
+	NSString* current = [Utils colorToHex:[Theming getAccentColor]];
+	for (NSUInteger i = 0; i < colors.count; i++) {
+		UIButton* dot = [UIButton buttonWithType:UIButtonTypeCustom];
+		dot.frame = CGRectMake(i * (d + gap), 0, d, d);
+		dot.backgroundColor = colors[i];
+		dot.layer.cornerRadius = d / 2;
+		dot.tag = i;
+		dot.accessibilityLabel = [NSString stringWithFormat:@"Accent %lu", (unsigned long)i + 1];
+		if ([[Utils colorToHex:colors[i]] isEqualToString:current]) {
+			dot.layer.borderWidth = 3;
+			dot.layer.borderColor = [UIColor labelColor].CGColor;
+		}
+		[dot addTarget:self action:@selector(presetTapped:) forControlEvents:UIControlEventTouchUpInside];
+		[row addSubview:dot];
+	}
+	return row;
+}
+
+- (void)presetTapped:(UIButton*)sender {
+	UIColor* color = [self presetColors][sender.tag];
+	[[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+	[Theming saveAccentColor:color];
+	self.view.tintColor = color;
+	[self.root refreshTheme];
+	[self.root updateState];
+	[self.tableView reloadData];
+}
+
 #pragma mark - Text Field Delegate
 - (void)textFieldDidEndEditing:(UITextField*)textField {
 	switch (textField.tag) {
@@ -1720,6 +1708,7 @@ extern NSString *g_commitHash;
 
 - (void)colorViewController:(MSColorSelectionViewController*)colorViewCntroller didChangeColor:(UIColor*)color {
 	[Theming saveAccentColor:color];
+	[self.root refreshTheme];
 	[self.root updateState];
 	[self.tableView reloadData];
 	//[self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationFade];

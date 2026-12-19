@@ -215,3 +215,32 @@
 
 // JIT-less diag
 "jitlessdiag.found" = "Found";
+
+// Home
+"home.launcher" = "Launcher";
+"home.not-installed" = "Not installed";
+"home.card.hint" = "Tap to check for updates";
+"home.cert" = "Certificate";
+"home.cert.invalid" = "Invalid or revoked";
+"home.cert.expired" = "Expired";
+"home.cert.expires" = "Expires in %ld days";
+"home.menu.logs" = "Logs";
+"home.whats-new" = "What's new in Geode %@";
+"home.compress-stuck" = "Patching the helper stopped responding. Check the app logs and try again.";
+"general.accent-presets" = "Presets";
+
+// Mods
+"mods.title" = "Mods";
+"mods.empty" = "No mods installed yet. Tap + to import a .geode file.";
+"mods.footer" = "%lu of %lu mods enabled. Disabled mods are renamed so Geode skips them.";
+"mods.delete" = "Delete";
+"mods.delete.msg" = "Delete %@? This can't be undone.";
+"mods.delete-fail" = "Couldn't delete the mod.";
+"mods.toggle-fail" = "Couldn't change the mod.";
+"mods.import-bad" = "Only .geode files can be imported.";
+
+// Logs
+"logs.search" = "Search logs";
+"logs.copy" = "Copy";
+"logs.no-match" = "No matching lines.";
+"logs.matches" = "%lu matching lines";

@@ -563,7 +563,7 @@ for func in list:
 					dispatch_semaphore_t sema = dispatch_semaphore_create(0);
 					[Utils decompress:url.path extractionPath:extractTarget completion:^(int err) {
 						if (err != 0) {
-							AppLog(@"Failed to decompress %@: Code %@", url.path, err);
+							AppLog(@"Failed to decompress %@: Code %d", url.path, err);
 						}
 						dispatch_semaphore_signal(sema);
 					}];

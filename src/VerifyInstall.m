@@ -12,7 +12,12 @@
 
 #import <objc/runtime.h>
 
-BOOL hasDoneUpdate = NO;
+static NSTimer* s_installTimer = nil;
+
+static void stopInstallTimer(void) {
+	[s_installTimer invalidate];
+	s_installTimer = nil;
+}
 
 @implementation VerifyInstall
 + (BOOL)verifyGDAuthenticity {
@@ -95,6 +100,7 @@ BOOL hasDoneUpdate = NO;
 		if ([fm fileExistsAtPath:[payloadPath path]]) {
 			[fm removeItemAtURL:payloadPath error:&error];
 			if (error) {
+				stopInstallTimer();
 				[root updateState];
 				// do i .localizedDescription
 				return AppLog(@"Error removing item from payload: %@", error);
@@ -104,13 +110,14 @@ BOOL hasDoneUpdate = NO;
 		// async bad, i cant even update ui without it.. and it sometimes is unstable too!
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[root barProgress:0];
-			[NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer* _Nonnull timer) {
+			stopInstallTimer();
+			s_installTimer = [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer* _Nonnull timer) {
 				dispatch_async(dispatch_get_main_queue(), ^{
 					if (getProgress() < 100) {
 						[root barProgress:getProgress()];
 					} else if (getProgress() >= 100) {
 						[root progressVisibility:YES];
-						[timer invalidate];
+						stopInstallTimer();
 					}
 				});
 			}];
@@ -119,6 +126,7 @@ BOOL hasDoneUpdate = NO;
 		[Utils decompress:url.path extractionPath:[[fm temporaryDirectory] path] completion:^(int decompError) {
 			if (decompError != 0) {
 				return dispatch_async(dispatch_get_main_queue(), ^{
+					stopInstallTimer();
 					[root updateState];
 					[Utils showError:root
 							   title:[NSString stringWithFormat:
@@ -134,6 +142,7 @@ BOOL hasDoneUpdate = NO;
 			if (error) {
 				return dispatch_async(dispatch_get_main_queue(), ^{
 					[Utils showError:root title:@"Retrieving contents failed" error:error];
+					stopInstallTimer();
 					[root updateState];
 					AppLog(@"Error retrieving contents of directory: %@", error);
 				});
@@ -177,6 +186,7 @@ BOOL hasDoneUpdate = NO;
 			if (error) {
 				return dispatch_async(dispatch_get_main_queue(), ^{
 					[Utils showError:root title:@"Moving items failed" error:error];
+					stopInstallTimer();
 					[root updateState];
 					AppLog(@"Error moving item from url: %@", error);
 				});
@@ -184,6 +194,7 @@ BOOL hasDoneUpdate = NO;
 			LCAppInfo* finalNewApp = [[LCAppInfo alloc] initWithBundlePath:outputFolder.path];
 			if (finalNewApp == nil) {
 				return dispatch_async(dispatch_get_main_queue(), ^{
+					stopInstallTimer();
 					[root updateState];
 					AppLog(@"Error getting new app from LCAppInfo");
 				});
@@ -198,6 +209,7 @@ BOOL hasDoneUpdate = NO;
 						[[[GeodeInstaller alloc] init] startInstall:root ignoreRoot:NO];
 					} else {
 						[root progressVisibility:YES];
+						stopInstallTimer();
 						[root updateState];
 					}
 				});
@@ -239,10 +251,6 @@ BOOL hasDoneUpdate = NO;
 	}
 }
 + (BOOL)verifyAll {
-	if (!hasDoneUpdate && [[Utils getPrefs] boolForKey:@"UPDATE_AUTOMATICALLY"]) {
-		hasDoneUpdate = YES;
-		return NO;
-	}
 	return [VerifyInstall verifyGDInstalled] && [VerifyInstall verifyGeodeInstalled];
 }
 @end

@@ -693,6 +693,7 @@ extern SecTaskRef SecTaskCreateFromSelf(CFAllocatorRef allocator) __attribute__(
 	}
 	return versionString;
 }
+// YES if B >= A
 + (BOOL)isVersion:(NSString*)versionA greaterThanVersion:(NSString*)versionB {
 	if (versionA == nil || [versionA isEqual:@""])
 		return YES;
@@ -700,16 +701,28 @@ extern SecTaskRef SecTaskCreateFromSelf(CFAllocatorRef allocator) __attribute__(
 		return YES;
 	NSString* normalizedA = [self normalizedVersionString:versionA];
 	NSString* normalizedB = [self normalizedVersionString:versionB];
-	NSArray<NSString*>* componentsA = [normalizedA componentsSeparatedByString:@"."];
-	NSArray<NSString*>* componentsB = [normalizedB componentsSeparatedByString:@"."];
+	NSRange dashA = [normalizedA rangeOfString:@"-"];
+	NSRange dashB = [normalizedB rangeOfString:@"-"];
+	NSString* coreA = dashA.location == NSNotFound ? normalizedA : [normalizedA substringToIndex:dashA.location];
+	NSString* coreB = dashB.location == NSNotFound ? normalizedB : [normalizedB substringToIndex:dashB.location];
+	NSArray<NSString*>* componentsA = [coreA componentsSeparatedByString:@"."];
+	NSArray<NSString*>* componentsB = [coreB componentsSeparatedByString:@"."];
 	NSUInteger maxCount = MAX(componentsA.count, componentsB.count);
 	for (NSUInteger i = 0; i < maxCount; i++) {
 		NSInteger valueA = (i < componentsA.count) ? [componentsA[i] integerValue] : 0;
 		NSInteger valueB = (i < componentsB.count) ? [componentsB[i] integerValue] : 0;
-		if (valueA > valueB) {
+		if (valueA > valueB)
 			return NO;
-		}
+		if (valueA < valueB)
+			return YES;
 	}
+	// prerelease is older
+	BOOL preA = dashA.location != NSNotFound;
+	BOOL preB = dashB.location != NSNotFound;
+	if (preB && !preA)
+		return NO;
+	if (preA && preB)
+		return [normalizedB compare:normalizedA options:NSNumericSearch] != NSOrderedAscending;
 	return YES;
 }
 

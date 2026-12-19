@@ -39,7 +39,40 @@ bool g_skipIntro = false;
 	}
 
 	[self.window makeKeyAndVisible];
+	[self setupShortcuts];
+	UIApplicationShortcutItem* item = launchOptions[UIApplicationLaunchOptionsShortcutItemKey];
+	if (item) {
+		[self runShortcut:item.type];
+		return NO;
+	}
 	return YES;
+}
+
+- (void)setupShortcuts {
+	NSString* prefix = [NSBundle mainBundle].bundleIdentifier ?: @"com.geode.launcher";
+	UIApplicationShortcutItem* (^make)(NSString*, NSString*, NSString*) = ^UIApplicationShortcutItem*(NSString* type, NSString* title, NSString* icon) {
+		return [[UIApplicationShortcutItem alloc] initWithType:[NSString stringWithFormat:@"%@.%@", prefix, type] localizedTitle:title localizedSubtitle:nil
+														  icon:[UIApplicationShortcutIcon iconWithSystemImageName:icon]
+													  userInfo:nil];
+	};
+	[UIApplication sharedApplication].shortcutItems = @[
+		make(@"launch", @"launcher.launch".loc, @"play.fill"),
+		make(@"safe", @"gameplay.safe-mode".loc, @"shield.lefthalf.filled"),
+		make(@"mods", @"mods.title".loc, @"puzzlepiece.extension"),
+		make(@"logs", @"home.menu.logs".loc, @"doc.text"),
+	];
+}
+
+- (void)runShortcut:(NSString*)type {
+	if ([self.window.rootViewController isKindOfClass:[RootViewController class]]) {
+		[(RootViewController*)self.window.rootViewController handleShortcut:type];
+	}
+}
+
+- (void)application:(UIApplication*)application performActionForShortcutItem:(UIApplicationShortcutItem*)shortcutItem completionHandler:(void (^)(BOOL))completionHandler {
+	BOOL ok = [self.window.rootViewController isKindOfClass:[RootViewController class]];
+	[self runShortcut:shortcutItem.type];
+	completionHandler(ok);
 }
 
 // ext
@@ -146,7 +179,7 @@ bool g_skipIntro = false;
 						dispatch_async(dispatch_get_main_queue(), ^{
 							[Utils showErrorGlobal:[NSString stringWithFormat:@"Decompressing ZIP failed.\nStatus Code: %d\nView app logs for more information.", decompError] error:nil];
 						});
-						return AppLog(@"Error trying to decompress ZIP: (Code %@)", decompError);
+						return AppLog(@"Error trying to decompress ZIP: (Code %d)", decompError);
 					}
 					NSError* error;
 					if ([fm fileExistsAtPath:moveModTo.path]) {
@@ -225,7 +258,7 @@ bool g_skipIntro = false;
 																				  decompError]
 												 error:nil];
 								hasError = YES;
-								return AppLog(@"Error trying to decompress ZIP for tmp.zip: (Code %@)", decompError);
+								return AppLog(@"Error trying to decompress ZIP for tmp.zip: (Code %d)", decompError);
 							}
 						});
 					}];

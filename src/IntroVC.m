@@ -1,4 +1,5 @@
 #import "IntroVC.h"
+#import "components/Glass.h"
 #include "src/AppDelegate.h"
 #include "src/components/LogUtils.h"
 #include "src/LCUtils/LCUtils.h"
@@ -173,6 +174,11 @@ extern bool g_skipIntro;
 	}
 }
 
+- (void)glassify:(UIButton*)btn prominent:(BOOL)prominent {
+	[Glass style:btn prominent:prominent tint:prominent ? _accentColor : nil];
+	[Glass addPress:btn];
+}
+
 - (UIButton*)addNextButton {
 	UIButton* nextButton = [UIButton buttonWithType:UIButtonTypeSystem];
 	nextButton.backgroundColor = [Theming getAccentColor];
@@ -185,6 +191,7 @@ extern bool g_skipIntro;
 	[nextButton setTitleColor:[Theming getTextColor:[Theming getAccentColor]] forState:UIControlStateNormal];
 	[nextButton setTintColor:[Theming getTextColor:[Theming getAccentColor]]];
 	[nextButton addTarget:self action:@selector(goToNextStep) forControlEvents:UIControlEventTouchUpInside];
+	[self glassify:nextButton prominent:YES];
 	return nextButton;
 }
 
@@ -320,6 +327,7 @@ extern bool g_skipIntro;
 	[nextButton addTarget:self action:@selector(goToNextStep) forControlEvents:UIControlEventTouchUpInside];
 
 	nextButton.frame = CGRectMake(view.center.x - 70, (view.bounds.size.height / 1.5), 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -356,6 +364,7 @@ extern bool g_skipIntro;
 
 	UIButton* nextButton = [self addNextButton];
 	nextButton.frame = CGRectMake(view.center.x - 70, CGRectGetMaxY(subtitleLabel.frame) + 20, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self checkLauncherUpdates];
@@ -394,6 +403,7 @@ extern bool g_skipIntro;
 	[colorButton setTintColor:[Theming getWhiteColor]];
 	[colorButton addTarget:self action:@selector(onColorClickButton) forControlEvents:UIControlEventTouchUpInside];
 	colorButton.frame = CGRectMake(view.center.x - 80, view.center.y + 40, 150, 45);
+	[self glassify:colorButton prominent:NO];
 	[view addSubview:colorButton];
 
 	self.colorPreviewLabel = [[UILabel alloc] init];
@@ -515,6 +525,7 @@ extern bool g_skipIntro;
 
 	UIButton* nextButton = [self addNextButton];
 	nextButton.frame = CGRectMake(view.center.x - 70, view.bounds.size.height - 120, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -617,6 +628,7 @@ extern bool g_skipIntro;
 
 	UIButton* nextButton = [self addNextButton];
 	nextButton.frame = CGRectMake(view.center.x - 70, view.bounds.size.height - 120, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -707,12 +719,14 @@ extern bool g_skipIntro;
 	[nextButton addAction:action forControlEvents:UIControlEventTouchUpInside];
 
 	nextButton.frame = CGRectMake(view.center.x - 70, (view.bounds.size.height / 1.25) - 75, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	UIButton* nextButton2 = [self addNextButton];
 	nextButton2.frame = CGRectMake(view.center.x - 70, (view.bounds.size.height / 1.25), 140, 45);
-	[nextButton2 removeTarget:nil action:nil forControlEvents:UIControlEventTouchUpInside];
+	[nextButton2 removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
 	[nextButton2 addTarget:self action:@selector(jitLCError) forControlEvents:UIControlEventTouchUpInside];
+	[self glassify:nextButton2 prominent:YES];
 	[view addSubview:nextButton2];
 
 	[self transitionToView:view];
@@ -1003,6 +1017,7 @@ extern bool g_skipIntro;
 	[nextButton addAction:action forControlEvents:UIControlEventTouchUpInside];
 
 	nextButton.frame = CGRectMake((view.bounds.size.width / 2) / 2, (view.bounds.size.height / 1.5), view.bounds.size.width / 2, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -1067,6 +1082,7 @@ extern bool g_skipIntro;
 	}];
 	[dontHaveCert addAction:action2 forControlEvents:UIControlEventTouchUpInside];
 	dontHaveCert.frame = CGRectMake(CGRectGetMaxX(self.colorNextButton.frame) + 30, view.bounds.size.height - 150, 70, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 	[view addSubview:dontHaveCert];
 	[self transitionToView:view];
@@ -1164,6 +1180,7 @@ extern bool g_skipIntro;
 	[nextButton addAction:action forControlEvents:UIControlEventTouchUpInside];
 
 	nextButton.frame = CGRectMake(view.center.x - 70, (view.bounds.size.height / 1.5), 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -1231,6 +1248,7 @@ extern bool g_skipIntro;
 
 	UIButton* nextButton = [self addNextButton];
 	nextButton.frame = CGRectMake(view.center.x - 110, view.bounds.size.height - 150, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	UIButton* shareButton = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -1301,9 +1319,10 @@ extern bool g_skipIntro;
 	[view addSubview:subtitleLabel];
 
 	UIButton* nextButton = [self addNextButton];
-	[nextButton removeTarget:nil action:nil forControlEvents:UIControlEventTouchUpInside];
+	[nextButton removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
 	[nextButton addTarget:self action:@selector(completeSetup2) forControlEvents:UIControlEventTouchUpInside];
 	nextButton.frame = CGRectMake(view.center.x - 70, CGRectGetMaxY(subtitleLabel.frame) + 20, 140, 45);
+	[self glassify:nextButton prominent:YES];
 	[view addSubview:nextButton];
 
 	[self transitionToView:view];
@@ -1359,6 +1378,7 @@ extern bool g_skipIntro;
 		[self.colorNextButton setTitleColor:[Theming getTextColor:color] forState:UIControlStateNormal];
 		[self.colorNextButton setTintColor:[Theming getTextColor:color]];
 		self.colorPreviewLabel.textColor = color;
+		[Glass style:self.colorNextButton prominent:YES tint:color];
 	}
 }
 @end

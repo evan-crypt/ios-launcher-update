@@ -32,4 +32,10 @@
 - (void)launchHelper:(BOOL)safeMode;
 - (void)updatePatchStatus;
 - (void)updateLogoImage:(NSInteger)index;
+
+- (void)launchSafe;
+- (void)showLogs;
+- (void)showMods;
+- (void)refreshStatus;
+- (void)handleShortcut:(NSString*)type;
 @end
