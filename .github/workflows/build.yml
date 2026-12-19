@@ -64,7 +64,7 @@ jobs:
       - name: Build
         run: |
           make --version | head -1
-          make package FINALPACKAGE=1 STRIP=0
+          make -k package FINALPACKAGE=1 STRIP=0
           make clean
           make package FINALPACKAGE=1 STRIP=0 TROLLSTORE=1
 

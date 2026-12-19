@@ -1,6 +1,10 @@
 #import "LCUtils/LCUtils.h"
 #import <Foundation/Foundation.h>
+#include <chrono>
 #include <filesystem>
+#include <functional>
+#include <string>
+#include <string_view>
 #import "Patcher.h"
 #import "LCUtils/unarchive.h"
 #import "Utils.h"
@@ -571,7 +575,7 @@ for func in list:
 					NSString *datePath = [extractTarget stringByAppendingPathComponent:@"/modified-at"];
 					NSDictionary<NSFileAttributeKey, id> *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:extractTarget error:nil];
 					if (!attrs) continue;
-					auto modifiedDate = std::__fs::filesystem::last_write_time(extractTarget.UTF8String);
+					auto modifiedDate = std::filesystem::last_write_time(extractTarget.UTF8String);
 					auto modifiedCount = std::chrono::duration_cast<std::chrono::milliseconds>(modifiedDate.time_since_epoch());
 					auto modifiedHash = std::to_string(modifiedCount.count());
 					[[NSString stringWithCString:modifiedHash.c_str() encoding:[NSString defaultCStringEncoding]] writeToFile:datePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
