@@ -30,7 +30,7 @@ jobs:
 
       - name: Install tools
         run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
           brew install make
           echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
           mkdir -p "$RUNNER_TEMP/bin"
