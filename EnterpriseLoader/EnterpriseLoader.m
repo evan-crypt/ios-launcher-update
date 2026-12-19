@@ -72,7 +72,7 @@ BOOL showNothing = NO;
 			} else if ([url.host isEqualToString:@"launch"]) {
 				NSURLComponents* components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
 				NSString* otherChecksum = nil;
-				NSInteger otherCount = 0;
+				__unused NSInteger otherCount = 0;
 				for (NSURLQueryItem* item in components.queryItems) {
 					if ([item.name isEqualToString:@"args"]) {
 						NSMutableString* encodedUrl = [item.value mutableCopy];

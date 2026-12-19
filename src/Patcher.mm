@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #include <chrono>
 #include <filesystem>
+#include <sys/stat.h>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -575,10 +576,10 @@ for func in list:
 					NSString *datePath = [extractTarget stringByAppendingPathComponent:@"/modified-at"];
 					NSDictionary<NSFileAttributeKey, id> *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:extractTarget error:nil];
 					if (!attrs) continue;
-					auto modifiedDate = std::filesystem::last_write_time(extractTarget.UTF8String);
-					auto modifiedCount = std::chrono::duration_cast<std::chrono::milliseconds>(modifiedDate.time_since_epoch());
-					auto modifiedHash = std::to_string(modifiedCount.count());
-					[[NSString stringWithCString:modifiedHash.c_str() encoding:[NSString defaultCStringEncoding]] writeToFile:datePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+					struct stat st;
+					if (stat(extractTarget.fileSystemRepresentation, &st) != 0) continue;
+					long long modifiedMs = (long long)st.st_mtimespec.tv_sec * 1000 + st.st_mtimespec.tv_nsec / 1000000;
+					[[NSString stringWithFormat:@"%lld", modifiedMs] writeToFile:datePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
 				}
 			}
 		}
